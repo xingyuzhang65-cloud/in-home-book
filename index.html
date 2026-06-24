@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>打印入仓单</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #5b6472;
+      --line: #dfe4ea;
+      --soft: #f5f7fa;
+      --brand: #0647a8;
+      --paper: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #ffffff;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 12px;
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 16px 20px 32px;
+    }
+
+    .dialog {
+      max-width: 1480px;
+      margin: 0 auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    .dialog-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 48px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .close-button {
+      border: 0;
+      background: transparent;
+      color: #9ca3af;
+      cursor: pointer;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 36px 20px 18px;
+    }
+
+    .toolbar button {
+      min-width: 135px;
+      height: 26px;
+      border: 0;
+      border-radius: 2px;
+      background: var(--brand);
+      color: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toolbar button:hover {
+      background: #073b86;
+    }
+
+    .receipt {
+      position: relative;
+      padding: 0 20px 36px;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(-20deg, transparent 0 150px, rgba(148, 163, 184, 0.08) 150px 151px),
+        var(--paper);
+    }
+
+    .receipt::before {
+      content: "天图2026-06-22";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      color: rgba(148, 163, 184, 0.12);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transform: rotate(-18deg);
+      background-image: repeating-linear-gradient(90deg, transparent 0 210px, currentColor 210px 335px, transparent 335px 540px);
+      background-size: 540px 120px;
+      pointer-events: none;
+    }
+
+    .receipt-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      text-align: center;
+      font-size: 28px;
+      line-height: 1.4;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .summary-item {
+      display: flex;
+      min-height: 34px;
+      align-items: center;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.82);
+    }
+
+    .summary-label {
+      width: 92px;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--soft);
+      color: #374151;
+      font-weight: 700;
+    }
+
+    .summary-value {
+      padding: 0 10px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1180px;
+      border-collapse: collapse;
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 10px 9px;
+      text-align: left;
+      vertical-align: middle;
+      color: #3f4652;
+    }
+
+    th {
+      background: #f3f4f6;
+      color: #384152;
+      font-weight: 700;
+    }
+
+    td {
+      height: 50px;
+    }
+
+    .footer-info {
+      display: grid;
+      gap: 18px;
+      justify-content: center;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .footer-info span {
+      display: inline-block;
+      min-width: 140px;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .shell {
+        padding: 8px;
+      }
+
+      .toolbar {
+        flex-wrap: wrap;
+        padding: 20px 12px 14px;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+
+      body {
+        background: #fff;
+      }
+
+      .shell {
+        min-height: auto;
+        padding: 0;
+      }
+
+      .dialog {
+        border: 0;
+        box-shadow: none;
+      }
+
+      .dialog-title,
+      .toolbar {
+        display: none;
+      }
+
+      .receipt {
+        padding: 0;
+      }
+
+      .summary-grid,
+      table,
+      .footer-info {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="dialog" aria-label="打印入仓单">
+      <div class="dialog-title">
+        <span>打印入仓单</span>
+        <button class="close-button" type="button" aria-label="关闭" onclick="window.close()">×</button>
+      </div>
+
+      <div class="toolbar" aria-label="打印操作">
+        <button type="button" onclick="window.print()">打印</button>
+        <button type="button" onclick="window.print()">打印PDF</button>
+        <button type="button" onclick="history.back()">取消</button>
+      </div>
+
+      <article class="receipt">
+        <div class="receipt-content">
+          <h1>入仓单</h1>
+
+          <section class="summary-grid" aria-label="入仓单基础信息">
+            <div class="summary-item">
+              <div class="summary-label">入仓单号</div>
+              <div class="summary-value" id="receiptNo"></div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">打印时间</div>
+              <div class="summary-value" id="printTime"></div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">总件数</div>
+              <div class="summary-value" id="totalPieces"></div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">车牌</div>
+              <div class="summary-value" id="licensePlate"></div>
+            </div>
+          </section>
+
+          <div class="table-wrap">
+            <table aria-label="入仓单明细">
+              <thead>
+                <tr>
+                  <th>运单号</th>
+                  <th>客户单号</th>
+                  <th>扩展单号</th>
+                  <th>用户名</th>
+                  <th>件数</th>
+                  <th>重量</th>
+                  <th>体积</th>
+                  <th>国家</th>
+                  <th>服务</th>
+                  <th>主品名</th>
+                  <th>联系人</th>
+                  <th>联系人电话</th>
+                </tr>
+              </thead>
+              <tbody id="receiptRows"></tbody>
+            </table>
+          </div>
+
+          <section class="footer-info" aria-label="交接信息">
+            <div>对接人：<span id="handoverPerson"></span></div>
+            <div>接收时间：<span id="receiveTime"></span></div>
+          </section>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const receiptData = {
+      receiptNo: "ATTT202606240001",
+      printTime: "2026-06-22 14:38:29",
+      totalPieces: 6,
+      licensePlate: "粤B·A12345",
+      handoverPerson: "",
+      receiveTime: "",
+      items: [
+        {
+          trackingNo: "USSH202606220223",
+          customerOrderNo: "USSH202605152488",
+          extendedOrderNo: "",
+          username: "上海宏去\n昶-海外仓",
+          pieces: 6,
+          weight: 0,
+          volume: 0.06,
+          country: "US",
+          service: "MF001-A",
+          productName: "自提货品",
+          contact: "",
+          contactPhone: ""
+        }
+      ]
+    };
+
+    function text(value) {
+      return value === undefined || value === null || value === "" ? "" : String(value);
+    }
+
+    function renderReceipt(data) {
+      document.getElementById("receiptNo").textContent = text(data.receiptNo);
+      document.getElementById("printTime").textContent = text(data.printTime);
+      document.getElementById("totalPieces").textContent = text(data.totalPieces);
+      document.getElementById("licensePlate").textContent = text(data.licensePlate);
+      document.getElementById("handoverPerson").textContent = text(data.handoverPerson);
+      document.getElementById("receiveTime").textContent = text(data.receiveTime);
+
+      const rows = data.items.map((item) => `
+        <tr>
+          <td>${text(item.trackingNo)}</td>
+          <td>${text(item.customerOrderNo)}</td>
+          <td>${text(item.extendedOrderNo)}</td>
+          <td>${text(item.username).replace(/\n/g, "<br>")}</td>
+          <td>${text(item.pieces)}</td>
+          <td>${text(item.weight)}</td>
+          <td>${text(item.volume)}</td>
+          <td>${text(item.country)}</td>
+          <td>${text(item.service)}</td>
+          <td>${text(item.productName)}</td>
+          <td>${text(item.contact)}</td>
+          <td>${text(item.contactPhone)}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("receiptRows").innerHTML = rows;
+    }
+
+    renderReceipt(receiptData);
+  </script>
+</body>
+</html>
